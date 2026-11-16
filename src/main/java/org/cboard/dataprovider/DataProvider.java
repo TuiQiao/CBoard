@@ -16,6 +16,7 @@ import org.cboard.pojo.DashboardRole;
 import org.cboard.services.AuthenticationService;
 import org.cboard.services.RoleService;
 import org.cboard.util.NaturalOrderComparator;
+import org.cboard.util.sql.SqlIdentifierValidator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -88,6 +89,7 @@ public abstract class DataProvider {
      * @return
      */
     public final String[] getDimVals(String columnName, AggConfig config, boolean reload) throws Exception {
+        columnName = SqlIdentifierValidator.validate(columnName, "columnName");
         String[] dimVals = null;
         evalValueExpression(config);
         if (isDataSourceAggInstance()) {

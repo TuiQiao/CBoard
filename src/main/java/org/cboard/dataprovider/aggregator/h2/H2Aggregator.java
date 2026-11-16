@@ -8,6 +8,7 @@ import org.cboard.dataprovider.config.AggConfig;
 import org.cboard.dataprovider.result.AggregateResult;
 import org.cboard.dataprovider.util.DPCommonUtils;
 import org.cboard.dataprovider.util.SqlHelper;
+import org.cboard.util.sql.SqlIdentifierValidator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -137,6 +138,7 @@ public class H2Aggregator extends InnerAggregator {
 
     @Override
     public String[] queryDimVals(String columnName, AggConfig config) throws Exception {
+        columnName = SqlIdentifierValidator.validate(columnName, "columnName");
         String fsql = "SELECT %s FROM %s %s GROUP BY %s";
         String exec = null;
         List<String> result = new ArrayList<>();

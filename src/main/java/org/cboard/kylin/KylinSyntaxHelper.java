@@ -5,6 +5,8 @@ import org.cboard.dataprovider.config.DimensionConfig;
 import org.cboard.dataprovider.config.ValueConfig;
 import org.cboard.dataprovider.util.SqlSyntaxHelper;
 import org.cboard.kylin.model.KylinBaseModel;
+import org.cboard.util.sql.SqlIdentifierValidator;
+import org.cboard.util.sql.SqlInjectionValidator;
 
 
 /**
@@ -20,7 +22,8 @@ public class KylinSyntaxHelper extends SqlSyntaxHelper {
 
     @Override
     public String getProjectStr(DimensionConfig config) {
-        return kylinModel.getColumnWithAliasPrefix(config.getColumnName());
+        return kylinModel.getColumnWithAliasPrefix(
+                SqlIdentifierValidator.validate(config.getColumnName(), "columnName"));
     }
 
     @Override
@@ -35,6 +38,7 @@ public class KylinSyntaxHelper extends SqlSyntaxHelper {
 
     @Override
     public String getAggStr(ValueConfig vConfig) {
+        SqlInjectionValidator.quickValidate(vConfig.getColumn(), "column");
         String columnStr = vConfig.getColumn();
         if (columnStr.indexOf(".") != -1) {
             columnStr = StringUtils.substringAfter(vConfig.getColumn(), ".");

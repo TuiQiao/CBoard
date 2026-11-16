@@ -21,6 +21,7 @@ import org.cboard.dataprovider.result.AggregateResult;
 import org.cboard.dataprovider.util.DPCommonUtils;
 import org.cboard.dataprovider.util.SqlHelper;
 import org.cboard.exception.CBoardException;
+import org.cboard.util.sql.SqlIdentifierValidator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
@@ -240,6 +241,7 @@ public class JdbcDataProvider extends DataProvider implements Aggregatable, Init
 
     @Override
     public String[] queryDimVals(String columnName, AggConfig config) throws Exception {
+        columnName = SqlIdentifierValidator.validate(columnName, "columnName");
         String fsql = null;
         String exec = null;
         String sql = getAsSubQuery(query.get(SQL));

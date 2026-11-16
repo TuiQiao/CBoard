@@ -2,6 +2,7 @@ package org.cboard.dataprovider.util;
 
 import org.apache.commons.lang.StringUtils;
 import org.cboard.dataprovider.config.*;
+import org.cboard.util.sql.SqlIdentifierValidator;
 
 import java.util.StringJoiner;
 import java.util.function.Function;
@@ -118,7 +119,8 @@ public class SqlHelper {
             switch (config.getFilterType()) {
                 case "=":
                 case "≠":
-                    return config.getColumnName() + ("=".equals(config.getFilterType()) ? " IS NULL" : " IS NOT NULL");
+                    String nullColumn = SqlIdentifierValidator.validate(config.getColumnName(), "columnName");
+                    return nullColumn + ("=".equals(config.getFilterType()) ? " IS NULL" : " IS NOT NULL");
             }
         }
 

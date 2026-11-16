@@ -1,5 +1,6 @@
 package org.cboard.services;
 
+import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.alibaba.fastjson.JSONPath;
 import com.google.common.base.Functions;
@@ -16,11 +17,14 @@ import org.cboard.dto.DataProviderResult;
 import org.cboard.exception.CBoardException;
 import org.cboard.pojo.DashboardDataset;
 import org.cboard.pojo.DashboardDatasource;
+import org.cboard.util.sql.SqlIdentifierValidator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Repository;
 
+import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.function.Consumer;
 
@@ -89,14 +93,35 @@ public class DataProviderService {
     public String[] getDimensionValues(Long datasourceId, Map<String, String> query, Long datasetId, String columnName, AggConfig config, boolean reload) {
         try {
             Dataset dataset = getDataset(datasetId);
+            String validatedColumn = validateDimensionColumn(dataset, columnName);
             attachCustom(dataset, config);
             DataProvider dataProvider = getDataProvider(datasourceId, query, dataset);
-            String[] result = dataProvider.getDimVals(columnName, config, reload);
+            String[] result = dataProvider.getDimVals(validatedColumn, config, reload);
             return result;
+        } catch (IllegalArgumentException e) {
+            LOG.warn("Rejected dimension column request: {}", e.getMessage());
         } catch (Exception e) {
             LOG.error("", e);
         }
         return null;
+    }
+
+    /**
+     * A dimension name is interpolated into the SQL text, so it must be a plain
+     * identifier and, when a dataset is used, it must exist in that dataset's
+     * column registry. The canonical value from the registry is returned so a
+     * case-insensitive match does not change the SQL identifier's case.
+     */
+    String validateDimensionColumn(Dataset dataset, String columnName) {
+        String safeColumn = SqlIdentifierValidator.validate(columnName, "colmunName");
+        if (dataset == null || dataset.getColumns().isEmpty()) {
+            return safeColumn;
+        }
+        String canonical = dataset.resolveColumn(safeColumn);
+        if (canonical == null) {
+            throw new IllegalArgumentException("Unknown dimension column: " + safeColumn);
+        }
+        return SqlIdentifierValidator.validate(canonical, "colmunName");
     }
 
     public String viewAggDataQuery(Long datasourceId, Map<String, String> query, Long datasetId, AggConfig config) {
@@ -160,11 +185,83 @@ public class DataProviderService {
         return new Dataset(datasetDao.getDataset(datasetId));
     }
 
+    private static Map<String, String> collectDatasetColumns(JSONObject data) {
+        Map<String, String> columns = new HashMap<>();
+        if (data == null) {
+            return columns;
+        }
+        JSONObject schema = data.getJSONObject("schema");
+        if (schema != null) {
+            addObjectColumns(columns, schema.getJSONArray("measure"));
+            addDimensionColumns(columns, schema.getJSONArray("dimension"));
+            addStringColumns(columns, schema.getJSONArray("selects"));
+        }
+        addStringColumns(columns, data.getJSONArray("selects"));
+        addExpressionAliases(columns, data.getJSONArray("expressions"));
+        return columns;
+    }
+
+    private static void addObjectColumns(Map<String, String> columns, JSONArray items) {
+        if (items == null) {
+            return;
+        }
+        for (Object item : items) {
+            if (item instanceof JSONObject) {
+                addColumn(columns, ((JSONObject) item).getString("column"));
+            }
+        }
+    }
+
+    private static void addDimensionColumns(Map<String, String> columns, JSONArray dimensions) {
+        if (dimensions == null) {
+            return;
+        }
+        for (Object item : dimensions) {
+            if (!(item instanceof JSONObject)) {
+                continue;
+            }
+            JSONObject dimension = (JSONObject) item;
+            addColumn(columns, dimension.getString("column"));
+            addObjectColumns(columns, dimension.getJSONArray("columns"));
+        }
+    }
+
+    private static void addStringColumns(Map<String, String> columns, JSONArray items) {
+        if (items == null) {
+            return;
+        }
+        for (Object item : items) {
+            if (item instanceof String) {
+                addColumn(columns, (String) item);
+            } else if (item instanceof JSONObject) {
+                addColumn(columns, ((JSONObject) item).getString("column"));
+            }
+        }
+    }
+
+    private static void addExpressionAliases(Map<String, String> columns, JSONArray expressions) {
+        if (expressions == null) {
+            return;
+        }
+        for (Object item : expressions) {
+            if (item instanceof JSONObject) {
+                addColumn(columns, ((JSONObject) item).getString("alias"));
+            }
+        }
+    }
+
+    private static void addColumn(Map<String, String> columns, String column) {
+        if (StringUtils.isNotBlank(column)) {
+            columns.putIfAbsent(column.toLowerCase(Locale.ROOT), column);
+        }
+    }
+
     protected class Dataset {
         private Long datasourceId;
         private Map<String, String> query;
         private Long interval;
         private JSONObject schema;
+        private Map<String, String> columns;
 
         public Dataset(DashboardDataset dataset) {
             JSONObject data = JSONObject.parseObject(dataset.getData());
@@ -172,6 +269,15 @@ public class DataProviderService {
             this.datasourceId = data.getLong("datasource");
             this.interval = data.getLong("interval");
             this.schema = data.getJSONObject("schema");
+            this.columns = collectDatasetColumns(data);
+        }
+
+        public Map<String, String> getColumns() {
+            return columns;
+        }
+
+        public String resolveColumn(String columnName) {
+            return columns.get(columnName.toLowerCase(Locale.ROOT));
         }
 
         public JSONObject getSchema() {

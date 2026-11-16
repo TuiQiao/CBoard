@@ -2,6 +2,7 @@ package org.cboard.dataprovider.util;
 
 import org.cboard.dataprovider.config.DimensionConfig;
 import org.cboard.dataprovider.config.ValueConfig;
+import org.cboard.util.sql.SqlIdentifierValidator;
 import org.cboard.util.sql.SqlInjectionValidator;
 
 import java.sql.Types;
@@ -15,7 +16,7 @@ public class SqlSyntaxHelper {
     private Map<String, Integer> columnTypes;
 
     public String getProjectStr(DimensionConfig config) {
-        return config.getColumnName();
+        return SqlIdentifierValidator.validate(config.getColumnName(), "columnName");
     }
 
     public String getColumnNameInFilter(DimensionConfig config) {

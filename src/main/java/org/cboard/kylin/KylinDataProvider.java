@@ -19,6 +19,7 @@ import org.cboard.dataprovider.util.DPCommonUtils;
 import org.cboard.dataprovider.util.SqlHelper;
 import org.cboard.kylin.model.KylinBaseModel;
 import org.cboard.kylin.model.KylinModelFactory;
+import org.cboard.util.sql.SqlIdentifierValidator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -125,6 +126,7 @@ public class KylinDataProvider extends DataProvider implements Aggregatable, Ini
 
     @Override
     public String[] queryDimVals(String columnName, AggConfig config) throws Exception {
+        columnName = SqlIdentifierValidator.validate(columnName, "columnName");
         String fsql = null;
         String exec = null;
         List<String> filtered = new ArrayList<>();

@@ -158,7 +158,7 @@ public class DashboardController extends BaseController {
 
     @RequestMapping(value = "/getAllWidgetList")
     public List<ViewDashboardWidget> getAllWidgetList() {
-        List<DashboardWidget> list = widgetDao.getAllWidgetList();
+        List<DashboardWidget> list = widgetDao.getWidgetList(tlUser.get().getUserId());
         return Lists.transform(list, ViewDashboardWidget.TO);
     }
 
@@ -237,7 +237,7 @@ public class DashboardController extends BaseController {
 
     @RequestMapping(value = "/getAllDatasetList")
     public List<ViewDashboardDataset> getAllDatasetList() {
-        List<DashboardDataset> list = datasetDao.getAllDatasetList();
+        List<DashboardDataset> list = datasetDao.getDatasetList(tlUser.get().getUserId());
         return Lists.transform(list, ViewDashboardDataset.TO);
     }
 
@@ -345,8 +345,7 @@ public class DashboardController extends BaseController {
 
     @RequestMapping(value = "/dashboardWidget")
     public ViewDashboardWidget dashboardWidget(@RequestParam(name = "id") Long id) {
-        DashboardWidget widget = widgetDao.getWidget(id);
-        return new ViewDashboardWidget(widget);
+        return widgetService.getWidget(tlUser.get().getUserId(), id);
     }
 
     @RequestMapping(value = "/saveJob")

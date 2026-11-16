@@ -44,6 +44,13 @@
         SELECT role_res_id roleResId,role_id roleId,res_id resId,res_type resType,permission permission FROM dashboard_role_res
     </select>
 
+    <select id="getRoleResListByRoleOwner" resultType="org.cboard.pojo.DashboardRoleRes">
+        SELECT rr.role_res_id roleResId, rr.role_id roleId, rr.res_id resId, rr.res_type resType, rr.permission permission
+          FROM dashboard_role_res rr
+          INNER JOIN dashboard_role r ON r.role_id = rr.role_id
+         WHERE r.user_id = #{0}
+    </select>
+
     <insert id="saveRoleRes" parameterType="org.cboard.pojo.DashboardRoleRes">
         <![CDATA[
         insert into dashboard_role_res (res_id, role_id,res_type,permission) values (#{resId}, #{roleId} ,#{resType},#{permission})

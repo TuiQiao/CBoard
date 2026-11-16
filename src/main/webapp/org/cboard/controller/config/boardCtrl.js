@@ -581,7 +581,7 @@ cBoard.controller('boardCtrl',
             }
             //源表字段默认为原表的group key指定字段
             $http.get("dashboard/dashboardWidget.do?id=" + e.widgetId).then(function (response) {
-                if (!response) {
+                if (!response || !response.data || !response.data.data) {
                     return false;
                 }
                 var config = response.data.data.config;

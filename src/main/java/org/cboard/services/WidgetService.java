@@ -5,6 +5,7 @@ import org.apache.commons.lang3.StringUtils;
 import org.cboard.dao.DatasetDao;
 import org.cboard.dao.DatasourceDao;
 import org.cboard.dao.WidgetDao;
+import org.cboard.dto.ViewDashboardWidget;
 import org.cboard.pojo.DashboardDataset;
 import org.cboard.pojo.DashboardWidget;
 import org.cboard.services.role.RolePermission;
@@ -30,6 +31,17 @@ public class WidgetService {
 
     @Autowired
     private DatasourceDao datasourceDao;
+
+    @Autowired
+    private PermissionService permissionService;
+
+    public ViewDashboardWidget getWidget(String userId, Long id) {
+        if (!permissionService.canReadWidget(userId, id)) {
+            return null;
+        }
+        DashboardWidget widget = widgetDao.getWidget(id);
+        return widget == null ? null : new ViewDashboardWidget(widget);
+    }
 
     public ServiceStatus save(String userId, String json) {
         JSONObject jsonObject = JSONObject.parseObject(json);

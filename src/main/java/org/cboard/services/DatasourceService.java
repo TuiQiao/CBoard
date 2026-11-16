@@ -2,11 +2,15 @@ package org.cboard.services;
 
 import com.alibaba.fastjson.JSONObject;
 import com.google.common.collect.Lists;
+import org.cboard.dao.DatasetDao;
 import org.cboard.dao.DatasourceDao;
+import org.cboard.dao.WidgetDao;
 import org.cboard.dataprovider.DataProviderManager;
 import org.cboard.dataprovider.annotation.DatasourceParameter;
 import org.cboard.dto.ViewDashboardDatasource;
+import org.cboard.pojo.DashboardDataset;
 import org.cboard.pojo.DashboardDatasource;
+import org.cboard.pojo.DashboardWidget;
 import org.cboard.services.role.RolePermission;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -32,6 +36,12 @@ public class DatasourceService {
 
     @Autowired
     private DatasourceDao datasourceDao;
+
+    @Autowired
+    private DatasetDao datasetDao;
+
+    @Autowired
+    private WidgetDao widgetDao;
 
     public List<ViewDashboardDatasource> getViewDatasourceList(Supplier<List<DashboardDatasource>> daoQuery) {
         List<DashboardDatasource> list = daoQuery.get();
@@ -93,8 +103,49 @@ public class DatasourceService {
     }
 
     public ServiceStatus delete(String userId, Long id) {
+        int datasetCount = countDatasetsByDatasource(id);
+        int widgetCount = countWidgetsByDatasource(id);
+        if (datasetCount > 0 || widgetCount > 0) {
+            return new ServiceStatus(ServiceStatus.Status.Fail,
+                    String.format("Datasource is still used by %d dataset(s) and %d widget(s)", datasetCount, widgetCount));
+        }
         datasourceDao.delete(id, userId);
         return new ServiceStatus(ServiceStatus.Status.Success, "success");
+    }
+
+    /**
+     * Dependency information is stored inside data_json, which is not a queryable column
+     * across all supported databases. Deleting is rare, so a full scan is acceptable;
+     * if this ever becomes hot, add a dataset_id/datasource_id column with an index.
+     */
+    private int countDatasetsByDatasource(Long datasourceId) {
+        int count = 0;
+        for (DashboardDataset dataset : datasetDao.getDatasetDependencyList()) {
+            try {
+                JSONObject data = JSONObject.parseObject(dataset.getData());
+                if (data != null && datasourceId.equals(data.getLong("datasource"))) {
+                    count++;
+                }
+            } catch (Exception e) {
+                LOG.warn("Skip malformed dataset data while checking dependencies: {}", dataset.getId(), e);
+            }
+        }
+        return count;
+    }
+
+    private int countWidgetsByDatasource(Long datasourceId) {
+        int count = 0;
+        for (DashboardWidget widget : widgetDao.getWidgetDependencyList()) {
+            try {
+                JSONObject data = JSONObject.parseObject(widget.getData());
+                if (data != null && datasourceId.equals(data.getLong("datasource"))) {
+                    count++;
+                }
+            } catch (Exception e) {
+                LOG.warn("Skip malformed widget data while checking dependencies: {}", widget.getId(), e);
+            }
+        }
+        return count;
     }
 
     public ServiceStatus checkDatasource(String userId, Long id) {

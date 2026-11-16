@@ -645,10 +645,16 @@ cBoard.controller('cockpitLayoutCtrl', function ($stateParams, $state, chartServ
                     }
                 }).then(function (res) {
                     var res = res.data;
+                    if (!res || !res.data) {
+                        return;
+                    }
                     getDatasetList().then(function (dsres) {
                         var dataset = _.find(dsres, function (e) {
                             return e.id == res.data.datasetId;
                         });
+                        if (!dataset || !dataset.data) {
+                            return;
+                        }
                         loadWidget($("#" + domId + "_01"), res.data, null, null, false);
                         if (vm._data.viewType) {
                             if (dataset.data.interval || dataset.data.interval > 0) {

@@ -14,7 +14,7 @@ public interface WidgetDao {
 
     List<String> getCategoryList();
 
-    List<DashboardWidget> getAllWidgetList();
+    List<DashboardWidget> getWidgetDependencyList();
 
     List<DashboardWidget> getWidgetList(String userId);
 

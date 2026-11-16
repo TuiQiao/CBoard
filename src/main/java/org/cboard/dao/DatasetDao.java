@@ -14,7 +14,7 @@ public interface DatasetDao {
 
     List<String> getCategoryList();
 
-    List<DashboardDataset> getAllDatasetList();
+    List<DashboardDataset> getDatasetDependencyList();
 
     List<DashboardDataset> getDatasetList(String userId);
 

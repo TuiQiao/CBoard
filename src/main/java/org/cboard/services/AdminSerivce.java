@@ -36,6 +36,9 @@ public class AdminSerivce {
     private RoleDao roleDao;
 
     @Autowired
+    private PermissionService permissionService;
+
+    @Autowired
     private DatasetDao datasetDao;
 
     @Autowired
@@ -69,12 +72,15 @@ public class AdminSerivce {
     }
 
     @Transactional
-    public String deleteUser(String userId) {
+    public ServiceStatus deleteUser(String userId) {
+        if (adminUid.equals(userId)) {
+            return new ServiceStatus(ServiceStatus.Status.Fail, "Cannot delete the built-in administrator");
+        }
         userDao.deleteUserById(userId);
         Map param = new HashMap<String,String>();
         param.put("objUid", userId);
         userDao.deleteUserRole(param);
-        return "1";
+        return new ServiceStatus(ServiceStatus.Status.Success, "success");
     }
 
     public String addRole(String roleId, String roleName, String userId) {
@@ -96,11 +102,11 @@ public class AdminSerivce {
     }
 
     @Transactional
-    public String deleteRole(String roleId) {
+    public ServiceStatus deleteRole(String roleId) {
         userDao.deleteUserRoleByRoleId(roleId);
         roleDao.deleteRoleRes(roleId);
         roleDao.deleteRole(roleId);
-        return "1";
+        return new ServiceStatus(ServiceStatus.Status.Success, "success");
     }
 
     public String updateUserRole(String[] userId, String[] roleId, final String curUid) {
@@ -216,6 +222,27 @@ public class AdminSerivce {
             List<Long> resIdList = resList.stream().filter(e -> RolePermission.isEdit(e.getPermission())).map(e -> e.getResId()).distinct().collect(Collectors.toList());
             return widgetDao.getWidgetList(userId).stream().filter(e -> resIdList.contains(e.getId()) || e.getUserId().equals(userId)).collect(Collectors.toList());
         }
+    }
+
+    public List<DashboardUser> getUserList(String curUserId) {
+        if (!permissionService.hasMenus(curUserId, 7L, 8L)) {
+            return new ArrayList<>();
+        }
+        return userDao.getUserList();
+    }
+
+    public List<DashboardUserRole> getUserRoleList(String curUserId) {
+        if (permissionService.isAdmin(curUserId)) {
+            return userDao.getUserRoleList();
+        }
+        return userDao.getUserRoleListByRoleOwner(curUserId);
+    }
+
+    public List<DashboardRoleRes> getRoleResList(String curUserId) {
+        if (permissionService.isAdmin(curUserId)) {
+            return roleDao.getRoleResList();
+        }
+        return roleDao.getRoleResListByRoleOwner(curUserId);
     }
 
 

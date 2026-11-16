@@ -74,6 +74,13 @@
         SELECT user_id userId,role_id roleId FROM dashboard_user_role
     </select>
 
+    <select id="getUserRoleListByRoleOwner" resultType="org.cboard.pojo.DashboardUserRole">
+        SELECT ur.user_id userId, ur.role_id roleId
+          FROM dashboard_user_role ur
+          INNER JOIN dashboard_role r ON r.role_id = ur.role_id
+         WHERE r.user_id = #{0}
+    </select>
+
     <select id="getUserByLoginName" resultType="org.cboard.pojo.DashboardUser">
         SELECT user_id userId,login_name loginName,user_name userName,user_status userStatus FROM dashboard_user where login_name = #{0}
     </select>

@@ -63,6 +63,11 @@ public class BoardService {
                 JSONObject ww = (JSONObject) w;
                 Long widgetId = ww.getLong("widgetId");
                 DashboardWidget widget = widgetDao.getWidget(widgetId);
+                if (widget == null) {
+                    ww.put("hasRole", false);
+                    ww.put("show", false);
+                    continue;
+                }
                 JSONObject dataJson = JSONObject.parseObject(widget.getData());
                 //DataProviderResult data = dataProviderService.getData(dataJson.getLong("datasource"), Maps.transformValues(dataJson.getJSONObject("query"), Functions.toStringFunction()));
                 JSONObject widgetJson = (JSONObject) JSONObject.toJSON(new ViewDashboardWidget(widget));

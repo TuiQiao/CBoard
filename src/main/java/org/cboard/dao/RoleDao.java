@@ -23,6 +23,8 @@ public interface RoleDao {
 
     List<DashboardRoleRes> getRoleResList();
 
+    List<DashboardRoleRes> getRoleResListByRoleOwner(String userId);
+
     int saveRoleRes(DashboardRoleRes item);
 
     int deleteRoleRes(String roleId);

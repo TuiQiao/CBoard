@@ -9,9 +9,11 @@ import org.cboard.pojo.*;
 import org.cboard.services.AdminSerivce;
 import org.cboard.services.DatasourceService;
 import org.cboard.services.MenuService;
+import org.cboard.services.ServiceStatus;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestMethod;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -28,9 +30,6 @@ public class AdminController extends BaseController {
 
     @Autowired
     private AdminSerivce adminSerivce;
-
-    @Autowired
-    private UserDao userDao;
 
     @Autowired
     private RoleDao roleDao;
@@ -69,15 +68,14 @@ public class AdminController extends BaseController {
         return adminSerivce.updateUser(jsonObject.getString("userId"), jsonObject.getString("loginName"), jsonObject.getString("userName"), jsonObject.getString("userPassword"));
     }
 
-    @RequestMapping(value = "/deleteUser")
-    public String deleteUser(@RequestParam(name = "userId") String userId) {
+    @RequestMapping(value = "/deleteUser", method = RequestMethod.POST)
+    public ServiceStatus deleteUser(@RequestParam(name = "userId") String userId) {
         return adminSerivce.deleteUser(userId);
     }
 
     @RequestMapping(value = "/getUserList")
     public List<DashboardUser> getUserList() {
-        List<DashboardUser> list = userDao.getUserList();
-        return list;
+        return adminSerivce.getUserList(tlUser.get().getUserId());
     }
 
     @RequestMapping(value = "/saveRole")
@@ -92,8 +90,8 @@ public class AdminController extends BaseController {
         return adminSerivce.updateRole(jsonObject.getString("roleId"), jsonObject.getString("roleName"), jsonObject.getString("userId"));
     }
 
-    @RequestMapping(value = "/deleteRole")
-    public String deleteRole(@RequestParam(name = "roleId") String roleId) {
+    @RequestMapping(value = "/deleteRole", method = RequestMethod.POST)
+    public ServiceStatus deleteRole(@RequestParam(name = "roleId") String roleId) {
         return adminSerivce.deleteRole(roleId);
     }
 
@@ -105,8 +103,7 @@ public class AdminController extends BaseController {
 
     @RequestMapping(value = "/getRoleListAll")
     public List<DashboardRole> getRoleListAll() {
-        List<DashboardRole> list = roleDao.getRoleListAll();
-        return list;
+        return roleDao.getRoleList(tlUser.get().getUserId());
     }
 
     @RequestMapping(value = "/updateUserRole")
@@ -129,13 +126,12 @@ public class AdminController extends BaseController {
 
     @RequestMapping(value = "/getUserRoleList")
     public List<DashboardUserRole> getUserRoleList() {
-        List<DashboardUserRole> list = userDao.getUserRoleList();
-        return list;
+        return adminSerivce.getUserRoleList(tlUser.get().getUserId());
     }
 
     @RequestMapping(value = "/getRoleResList")
     public List<ViewDashboardRoleRes> getRoleResList() {
-        List<DashboardRoleRes> list = roleDao.getRoleResList();
+        List<DashboardRoleRes> list = adminSerivce.getRoleResList(tlUser.get().getUserId());
         return list.stream().map(ViewDashboardRoleRes::new).collect(Collectors.toList());
     }
 

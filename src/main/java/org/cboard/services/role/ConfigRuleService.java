@@ -3,7 +3,6 @@ package org.cboard.services.role;
 import com.alibaba.fastjson.JSONArray;
 import com.alibaba.fastjson.JSONObject;
 import com.google.common.base.Function;
-import com.google.common.collect.Collections2;
 import com.google.common.collect.Lists;
 import org.aspectj.lang.ProceedingJoinPoint;
 import org.aspectj.lang.annotation.Around;
@@ -11,15 +10,14 @@ import org.aspectj.lang.annotation.Aspect;
 import org.cboard.dao.*;
 import org.cboard.pojo.DashboardRole;
 import org.cboard.services.AuthenticationService;
+import org.cboard.services.PermissionService;
+import org.cboard.services.ServiceStatus;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Repository;
 
 import javax.annotation.Nullable;
-import java.util.ArrayList;
 import java.util.Arrays;
-import java.util.Collection;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -35,13 +33,10 @@ public class ConfigRuleService {
     private AuthenticationService authenticationService;
 
     @Autowired
-    private MenuDao menuDao;
+    private PermissionService permissionService;
 
     @Autowired
     private RoleDao roleDao;
-
-    @Value("${admin_user_id}")
-    private String adminUserId;
 
     @Autowired
     private DatasetDao datasetDao;
@@ -57,13 +52,8 @@ public class ConfigRuleService {
             "execution(* org.cboard.services.WidgetService.delete(..))")
     public Object widgetRule(ProceedingJoinPoint proceedingJoinPoint) throws Throwable {
         String userid = authenticationService.getCurrentUser().getUserId();
-        if (userid.equals(adminUserId)) {
+        if (permissionService.hasMenus(userid, 1L, 4L)) {
             return proceedingJoinPoint.proceed();
-        } else {
-            List<Long> menuIdList = menuDao.getMenuIdByUserRole(userid);
-            if (menuIdList.contains(1L) && menuIdList.contains(4L)) {
-                return proceedingJoinPoint.proceed();
-            }
         }
         return null;
     }
@@ -73,13 +63,8 @@ public class ConfigRuleService {
             "execution(* org.cboard.services.DatasetService.delete(..))")
     public Object datasetRule(ProceedingJoinPoint proceedingJoinPoint) throws Throwable {
         String userid = authenticationService.getCurrentUser().getUserId();
-        if (userid.equals(adminUserId)) {
+        if (permissionService.hasMenus(userid, 1L, 3L)) {
             return proceedingJoinPoint.proceed();
-        } else {
-            List<Long> menuIdList = menuDao.getMenuIdByUserRole(userid);
-            if (menuIdList.contains(1L) && menuIdList.contains(3L)) {
-                return proceedingJoinPoint.proceed();
-            }
         }
         return null;
     }
@@ -89,13 +74,8 @@ public class ConfigRuleService {
             "execution(* org.cboard.services.DatasourceService.delete(..))")
     public Object datasourceRule(ProceedingJoinPoint proceedingJoinPoint) throws Throwable {
         String userid = authenticationService.getCurrentUser().getUserId();
-        if (userid.equals(adminUserId)) {
+        if (permissionService.hasMenus(userid, 1L, 2L)) {
             return proceedingJoinPoint.proceed();
-        } else {
-            List<Long> menuIdList = menuDao.getMenuIdByUserRole(userid);
-            if (menuIdList.contains(1L) && menuIdList.contains(2L)) {
-                return proceedingJoinPoint.proceed();
-            }
         }
         return null;
     }
@@ -105,13 +85,8 @@ public class ConfigRuleService {
             "execution(* org.cboard.services.BoardService.delete(..))")
     public Object boardRule(ProceedingJoinPoint proceedingJoinPoint) throws Throwable {
         String userid = authenticationService.getCurrentUser().getUserId();
-        if (userid.equals(adminUserId)) {
+        if (permissionService.hasMenus(userid, 1L, 5L)) {
             return proceedingJoinPoint.proceed();
-        } else {
-            List<Long> menuIdList = menuDao.getMenuIdByUserRole(userid);
-            if (menuIdList.contains(1L) && menuIdList.contains(5L)) {
-                return proceedingJoinPoint.proceed();
-            }
         }
         return null;
     }
@@ -121,39 +96,37 @@ public class ConfigRuleService {
             "execution(* org.cboard.services.CategoryService.delete(..))")
     public Object categoryRule(ProceedingJoinPoint proceedingJoinPoint) throws Throwable {
         String userid = authenticationService.getCurrentUser().getUserId();
-        if (userid.equals(adminUserId)) {
+        if (permissionService.hasMenus(userid, 1L, 6L)) {
             return proceedingJoinPoint.proceed();
-        } else {
-            List<Long> menuIdList = menuDao.getMenuIdByUserRole(userid);
-            if (menuIdList.contains(1L) && menuIdList.contains(6L)) {
-                return proceedingJoinPoint.proceed();
-            }
         }
         return null;
     }
 
     @Around("execution(* org.cboard.services.AdminSerivce.addUser(..)) || " +
-            "execution(* org.cboard.services.AdminSerivce.updateUser(..)))")
+            "execution(* org.cboard.services.AdminSerivce.updateUser(..))")
     public Object userAdminRule(ProceedingJoinPoint proceedingJoinPoint) throws Throwable {
         String userid = authenticationService.getCurrentUser().getUserId();
-        if (userid.equals(adminUserId)) {
+        if (permissionService.isAdmin(userid)) {
             return proceedingJoinPoint.proceed();
         }
         return null;
     }
 
+    @Around("execution(* org.cboard.services.AdminSerivce.deleteUser(..))")
+    public Object deleteUserAdminRule(ProceedingJoinPoint proceedingJoinPoint) throws Throwable {
+        String userid = authenticationService.getCurrentUser().getUserId();
+        if (permissionService.isAdmin(userid)) {
+            return proceedingJoinPoint.proceed();
+        }
+        return new ServiceStatus(ServiceStatus.Status.Fail, "No Permission");
+    }
+
     @Around("execution(* org.cboard.services.AdminSerivce.addRole(..)) || " +
-            "execution(* org.cboard.services.AdminSerivce.updateRole(..)) || " +
             "execution(* org.cboard.services.AdminSerivce.updateRoleRes(..))")
     public Object resAdminRule(ProceedingJoinPoint proceedingJoinPoint) throws Throwable {
         String userid = authenticationService.getCurrentUser().getUserId();
-        if (userid.equals(adminUserId)) {
+        if (permissionService.hasMenus(userid, 7L, 8L)) {
             return proceedingJoinPoint.proceed();
-        } else {
-            List<Long> menuIdList = menuDao.getMenuIdByUserRole(userid);
-            if (menuIdList.contains(7L) && menuIdList.contains(8L)) {
-                return proceedingJoinPoint.proceed();
-            }
         }
         return null;
     }
@@ -161,22 +134,32 @@ public class ConfigRuleService {
     @Around("execution(* org.cboard.services.AdminSerivce.updateRole(..))")
     public Object updateRole(ProceedingJoinPoint proceedingJoinPoint) throws Throwable {
         String userid = authenticationService.getCurrentUser().getUserId();
-        if (userid.equals(adminUserId)) {
-            return proceedingJoinPoint.proceed();
-        } else {
+        if (permissionService.hasMenus(userid, 7L, 8L)) {
             DashboardRole role = roleDao.getRole((String) proceedingJoinPoint.getArgs()[0]);
-            if (userid.equals(role.getUserId())) {
+            if (permissionService.isAdmin(userid) || (role != null && userid.equals(role.getUserId()))) {
                 return proceedingJoinPoint.proceed();
             }
         }
         return null;
     }
 
+    @Around("execution(* org.cboard.services.AdminSerivce.deleteRole(..))")
+    public Object deleteRoleAdminRule(ProceedingJoinPoint proceedingJoinPoint) throws Throwable {
+        String userid = authenticationService.getCurrentUser().getUserId();
+        if (permissionService.hasMenus(userid, 7L, 8L)) {
+            DashboardRole role = roleDao.getRole((String) proceedingJoinPoint.getArgs()[0]);
+            if (permissionService.isAdmin(userid) || (role != null && userid.equals(role.getUserId()))) {
+                return proceedingJoinPoint.proceed();
+            }
+        }
+        return new ServiceStatus(ServiceStatus.Status.Fail, "No Permission");
+    }
+
     @Around("execution(* org.cboard.services.AdminSerivce.updateUserRole(..)) ||" +
             "execution(* org.cboard.services.AdminSerivce.deleteUserRoles(..))")
     public Object updateUserRole(ProceedingJoinPoint proceedingJoinPoint) throws Throwable {
         String userid = authenticationService.getCurrentUser().getUserId();
-        if (userid.equals(adminUserId)) {
+        if (permissionService.isAdmin(userid)) {
             return proceedingJoinPoint.proceed();
         } else {
             List<String> roleId = Lists.transform(roleDao.getRoleList(userid), new Function<DashboardRole, String>() {
@@ -197,7 +180,7 @@ public class ConfigRuleService {
     @Around("execution(* org.cboard.services.AdminSerivce.updateRoleResUser(..))")
     public Object updateRoleResUser(ProceedingJoinPoint proceedingJoinPoint) throws Throwable {
         String userid = authenticationService.getCurrentUser().getUserId();
-        if (userid.equals(adminUserId)) {
+        if (permissionService.isAdmin(userid)) {
             return proceedingJoinPoint.proceed(proceedingJoinPoint.getArgs());
         } else {
             Object[] args = proceedingJoinPoint.getArgs();

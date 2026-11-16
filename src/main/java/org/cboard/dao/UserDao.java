@@ -18,6 +18,8 @@ public interface UserDao {
 
     List<DashboardUser> getUserList();
 
+    List<DashboardUserRole> getUserRoleListByRoleOwner(String userId);
+
     int update(DashboardUser user);
 
     int saveUserRole(List<DashboardUserRole> list);

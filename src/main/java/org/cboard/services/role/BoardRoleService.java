@@ -11,6 +11,7 @@ import org.cboard.dao.DatasourceDao;
 import org.cboard.dao.WidgetDao;
 import org.cboard.dto.ViewDashboardBoard;
 import org.cboard.pojo.DashboardDataset;
+import org.cboard.pojo.DashboardDatasource;
 import org.cboard.services.AuthenticationService;
 import org.cboard.services.ServiceStatus;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -55,22 +56,38 @@ public class BoardRoleService {
                 }
                 for (Object widget : widgets) {
                     JSONObject vw = ((JSONObject) widget).getJSONObject("widget");
+                    if (vw == null) {
+                        ((JSONObject) widget).put("hasRole", false);
+                        continue;
+                    }
+                    JSONObject data = vw.getJSONObject("data");
                     Long widgetId = vw.getLong("id");
-                    Long datasetId = vw.getJSONObject("data").getLong("datasetId");
-                    Long datasourceId = vw.getJSONObject("data").getLong("datasource");
+                    Long datasetId = data == null ? null : data.getLong("datasetId");
+                    Long datasourceId = data == null ? null : data.getLong("datasource");
                     List<Res> roleInfo = new ArrayList<>();
-                    if (widgetDao.checkWidgetRole(userid, widgetId, RolePermission.PATTERN_READ) <= 0) {
+                    boolean hasWidgetRole = widgetDao.checkWidgetRole(userid, widgetId, RolePermission.PATTERN_READ) > 0;
+                    if (!hasWidgetRole) {
                         ((JSONObject) widget).put("hasRole", false);
                         roleInfo.add(new Res("ADMIN.WIDGET", vw.getString("categoryName") + "/" + vw.getString("name")));
                     }
                     if (datasetId != null && datasetDao.checkDatasetRole(userid, datasetId, RolePermission.PATTERN_READ) <= 0) {
                         ((JSONObject) widget).put("hasRole", false);
                         DashboardDataset ds = datasetDao.getDataset(datasetId);
-                        roleInfo.add(new Res("ADMIN.DATASET", ds.getCategoryName() + "/" + ds.getName()));
+                        if (ds != null) {
+                            roleInfo.add(new Res("ADMIN.DATASET", ds.getCategoryName() + "/" + ds.getName()));
+                        }
                     }
                     if (datasourceId != null && datasourceDao.checkDatasourceRole(userid, datasourceId, RolePermission.PATTERN_READ) <= 0) {
                         ((JSONObject) widget).put("hasRole", false);
-                        roleInfo.add(new Res("ADMIN.DATASOURCE", datasourceDao.getDatasource(datasourceId).getName()));
+                        DashboardDatasource datasource = datasourceDao.getDatasource(datasourceId);
+                        if (datasource != null) {
+                            roleInfo.add(new Res("ADMIN.DATASOURCE", datasource.getName()));
+                        }
+                    }
+                    if (!hasWidgetRole) {
+                        // Do not ship another user's widget configuration to a caller who has
+                        // board access but no widget grant. The UI only needs hasRole/roleInfo.
+                        vw.remove("data");
                     }
                     ((JSONObject) widget).put("roleInfo", roleInfo);
                 }

@@ -547,14 +547,14 @@ cBoard.controller('userAdminCtrl', function ($scope, $http, ModalUtils, $filter)
             $http.post("admin/deleteRole.do", {
                 roleId: $scope.selectRole[0].roleId
             }).success(function (serviceStatus) {
-                if (serviceStatus == '1') {
+                if (serviceStatus && serviceStatus.status == '1') {
                     $scope.selectRole = null;
                     $scope.selectRes = null;
                     getRoleList();
                     getRoleResList();
                     ModalUtils.alert(translate("COMMON.SUCCESS"), "modal-success", "sm");
                 } else {
-                    $scope.alerts = [{msg: serviceStatus.msg, type: 'danger'}];
+                    $scope.alerts = [{msg: serviceStatus && serviceStatus.msg ? serviceStatus.msg : 'No Permission', type: 'danger'}];
                 }
             });
         });
@@ -565,12 +565,12 @@ cBoard.controller('userAdminCtrl', function ($scope, $http, ModalUtils, $filter)
             $http.post("admin/deleteUser.do", {
                 userId: $scope.selectUser[0].userId
             }).success(function (serviceStatus) {
-                if (serviceStatus == '1') {
+                if (serviceStatus && serviceStatus.status == '1') {
                     $scope.selectUser = null;
                     getUserList();
                     ModalUtils.alert(translate("COMMON.SUCCESS"), "modal-success", "sm");
                 } else {
-                    $scope.alerts = [{msg: serviceStatus.msg, type: 'danger'}];
+                    $scope.alerts = [{msg: serviceStatus && serviceStatus.msg ? serviceStatus.msg : 'No Permission', type: 'danger'}];
                 }
             });
         });

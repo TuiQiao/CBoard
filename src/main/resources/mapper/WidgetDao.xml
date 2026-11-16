@@ -6,19 +6,11 @@
         SELECT DISTINCT(category_name) category FROM dashboard_widget order by category
     </select>
 
-    <select id="getAllWidgetList" resultType="org.cboard.pojo.DashboardWidget">
-        SELECT
-        widget_id     AS id,
-        w.user_id     AS userId,
-        widget_name   AS name,
-        data_json     AS data,
-        category_name AS categoryName,
-        u.user_name   AS userName,
-        u.login_name  AS loginName,
-        create_time   AS createTime,
-        update_time   AS updateTime
-        FROM dashboard_widget w
-        LEFT JOIN dashboard_user u ON u.user_id = w.user_id
+    <!-- Internal use only: dependency checks before deleting a datasource/dataset.
+         Never expose this query through a controller without a permission check. -->
+    <select id="getWidgetDependencyList" resultType="org.cboard.pojo.DashboardWidget">
+        SELECT widget_id AS id, widget_name AS name, data_json AS data
+          FROM dashboard_widget
     </select>
 
     <select id="getWidgetList" resultType="org.cboard.pojo.DashboardWidget">

@@ -131,6 +131,8 @@
       "CANCEL": "取消",
       "SAVE": "保存",
       "PREVIEW": "预览",
+      "QUERY": "查询",
+      "OPTION": "选项",
       "EXIST_QUERY": "已有查询",
       "NEW_QUERY": "新建查询",
       "SWITCH": "切换",

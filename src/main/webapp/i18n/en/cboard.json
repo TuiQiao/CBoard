@@ -131,6 +131,8 @@
       "CANCEL": "Cancel",
       "SAVE": "Save",
       "PREVIEW": "Preview",
+      "QUERY": "Query",
+      "OPTION": "Option",
       "EXIST_QUERY": "Exist Cube",
       "NEW_QUERY": "New Query",
       "SWITCH": "Switch",

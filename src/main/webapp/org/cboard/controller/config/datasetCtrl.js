@@ -198,6 +198,7 @@ cBoard.controller('datasetCtrl', function ($scope, $http, $state, $stateParams, 
 
     $scope.copyDs = function (ds) {
         var data = angular.copy(ds);
+        delete data.id;
         data.name = data.name + "_copy";
         $http.post("dashboard/saveNewDataset.do", {
             json: angular.toJson(data)

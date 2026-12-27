@@ -259,7 +259,7 @@ var crossTable = {
     selectDataNum: function (data, num, chartConfig, drill, random, t_class, render) {
         var _this = this;
         $('.' + random).on('change', '.optionNum select', function (e) {
-            var pageDataNum = e.target.value;
+            var pageDataNum = Number(e.target.value);
             var dataPage = _this.paginationProcessData(data, num, pageDataNum);
 
             var dom = $(e.target.offsetParent).find('.page>ul')[0];
